@@ -29,6 +29,7 @@ from openstems.audio.write import audio_rate, read_comment, read_window, write_a
 from openstems.domain.errors import DomainError
 from openstems.domain.grid import Grid, clean_selection, clip_label
 from openstems.domain.naming import DEFAULT_TEMPLATE, MAX_COMPONENT, render_name, safe_component
+from openstems.domain.stem import stem_word
 from openstems.pipeline.mix import mix_label
 from openstems.pipeline.run import SAMPLE_RATE, output_dir_for, read_manifest
 
@@ -93,14 +94,16 @@ def render_clips(
         "key": str(analysis.get("key") or ""),
     }
     template = str(options.get("template") or DEFAULT_TEMPLATE)
-    every = [str(stem["name"]) for stem in stems]
-    groups = {str(stem["name"]): str(stem["group"]) for stem in stems if stem.get("group")}
+    # A clip is named by what its stems go by, the names the user gave them included.
+    every = [stem_word(stem) for stem in stems]
+    groups = {stem_word(stem): str(stem["group"]) for stem in stems if stem.get("group")}
     selection = clip_label(grid, start, end)
 
     out: list[dict[str, Any]] = []
     for part in [chosen] if together else [[stem] for stem in chosen]:
         names = [str(stem["name"]) for stem in part]
-        label = mix_label(names, every, groups) if len(part) > 1 else names[0]
+        words = [stem_word(stem) for stem in part]
+        label = mix_label(words, every, groups) if len(part) > 1 else words[0]
         rate = rates[part[0]["file"]]
         first, frames = round(start * rate), round((end - start) * rate)
         audio = _summed([_stem_window(directory, stem, rate, first, frames) for stem in part])

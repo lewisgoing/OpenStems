@@ -1800,6 +1800,36 @@
         "title": "SetJobRange",
         "type": "object"
       },
+      "SetLabels": {
+        "description": "Names the user gives stems of one stem set.",
+        "properties": {
+          "directory": {
+            "title": "Directory",
+            "type": "string"
+          },
+          "stems": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Stem name (the recipe's) to the name the user gives it; null or an empty name gives it the recipe's name back. Stems not named stay as they are.",
+            "title": "Stems",
+            "type": "object"
+          }
+        },
+        "required": [
+          "directory",
+          "stems"
+        ],
+        "title": "SetLabels",
+        "type": "object"
+      },
       "SetName": {
         "description": "The name the user gives a song. null gives it its file's name back.",
         "properties": {
@@ -2392,6 +2422,18 @@
             ],
             "description": "The user's own choice for the app's lists: true leaves the stem out of them whatever the setting, false keeps it in though it is empty, null leaves it to `empty` and the setting. The file is there either way.",
             "title": "Hidden"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name the user gave the stem, which people read and its file is called by; null when it goes by `name`. `name` stays the recipe's, and the stem is asked for by it everywhere.",
+            "title": "Label"
           },
           "midi": {
             "anyOf": [
@@ -5667,6 +5709,80 @@
           }
         ],
         "summary": "Set Stem Set Hidden"
+      }
+    },
+    "/v1/stemsets/labels": {
+      "post": {
+        "description": "Give stems of a song names of the user's own (\"Open Hat\" for \"other drums\"),\nor their recipe's names back. Their files, and MIDI files, are renamed by them.",
+        "operationId": "set_stem_set_labels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLabels"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StemSetInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Stem Set Labels"
       }
     },
     "/v1/stemsets/name": {

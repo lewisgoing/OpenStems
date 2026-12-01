@@ -421,6 +421,12 @@ class StemFile(BaseModel):
         "of them whatever the setting, false keeps it in though it is empty, null leaves "
         "it to `empty` and the setting. The file is there either way.",
     )
+    label: str | None = Field(
+        default=None,
+        description="The name the user gave the stem, which people read and its file is "
+        "called by; null when it goes by `name`. `name` stays the recipe's, and the stem "
+        "is asked for by it everywhere.",
+    )
 
 
 class JobInfo(BaseModel):
@@ -533,6 +539,16 @@ class SetHidden(BaseModel):
     stems: dict[str, bool | None] = Field(
         description="Stem name to the choice: true hides it, false keeps it in though it "
         "is empty, null takes the choice away. Stems not named stay as they are."
+    )
+
+
+class SetLabels(BaseModel):
+    """Names the user gives stems of one stem set."""
+
+    directory: str
+    stems: dict[str, str | None] = Field(
+        description="Stem name (the recipe's) to the name the user gives it; null or an "
+        "empty name gives it the recipe's name back. Stems not named stay as they are."
     )
 
 

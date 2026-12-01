@@ -19,6 +19,7 @@ import numpy as np
 from openstems.audio.write import FORMATS, extension, read_audio, write_audio
 from openstems.domain.errors import DomainError
 from openstems.domain.naming import DEFAULT_TEMPLATE, render_name, safe_component
+from openstems.domain.stem import stem_word
 from openstems.pipeline.run import SAMPLE_RATE, read_manifest
 
 MIXES_DIR = "Mixes"
@@ -127,10 +128,11 @@ def render_mix(directory: Path, files: list[str]) -> dict[str, Any]:
         fmt = "wav32f"
     source = manifest.get("source") or {}
     analysis = manifest.get("analysis") or {}
+    # Named by what the stems go by: a stem the user named "Open Hat" is "Open Hat" here.
     label = mix_label(
-        [s["name"] for s in chosen],
-        [s["name"] for s in stems],
-        {s["name"]: s["group"] for s in stems if s.get("group")},
+        [stem_word(s) for s in chosen],
+        [stem_word(s) for s in stems],
+        {stem_word(s): s["group"] for s in stems if s.get("group")},
     )
     name = render_name(
         str(options.get("template") or DEFAULT_TEMPLATE),

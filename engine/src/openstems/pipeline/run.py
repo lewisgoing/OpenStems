@@ -151,6 +151,7 @@ def stem_set_from_manifest(directory: Path, manifest: dict[str, Any]) -> StemSet
                 group=raw.get("group", ""),
                 peak=raw.get("peak"),
                 hidden=raw.get("hidden"),
+                label=str(raw.get("label") or ""),
             )
         )
     return StemSet(directory=str(directory), manifest=manifest, stems=stems)
@@ -524,6 +525,7 @@ class Pipeline:
         }
         # A stem the user hid, or kept, stays so when the song is separated again.
         kept = _hidden_choices(out_dir)
+        labels = _labels(out_dir)
         try:
             stems: list[Stem] = []
             used: set[str] = set()
@@ -532,7 +534,8 @@ class Pipeline:
                 audio = outputs[out.name]
                 parts = split_ref(out.source)
                 prov = provenance.get(parts[0]) if parts else None
-                base = render_name(options.naming_template, stem=out.name, **tokens)
+                given = labels.get(out.name, "")
+                base = render_name(options.naming_template, stem=given or out.name, **tokens)
                 if base.lower() in used:
                     base = f"{base} ({n + 1})"
                 used.add(base.lower())
@@ -568,6 +571,7 @@ class Pipeline:
                         group=out.group,
                         peak=extras.get("levels", {}).get(out.name),
                         hidden=kept.get(out.name),
+                        label=given,
                     )
                 )
                 report(
@@ -667,6 +671,17 @@ def _hidden_choices(out_dir: Path) -> dict[str, bool]:
         str(raw["name"]): bool(raw["hidden"])
         for raw in (old or {}).get("stems", [])
         if isinstance(raw.get("hidden"), bool)
+    }
+
+
+def _labels(out_dir: Path) -> dict[str, str]:
+    """The names the user gave stems already in ``out_dir``: the stems written anew there
+    keep them, and are called by them."""
+    old = read_manifest(out_dir) if out_dir.is_dir() else None
+    return {
+        str(raw["name"]): str(raw["label"])
+        for raw in (old or {}).get("stems", [])
+        if isinstance(raw.get("label"), str) and raw["label"]
     }
 
 
