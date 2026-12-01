@@ -30,7 +30,23 @@ def _watch_parent(pid: int, server: uvicorn.Server) -> None:
     os._exit(0)  # the graceful path did not finish in time
 
 
+class _ClosedPipeFilter(logging.Filter):
+    """Drop asyncio's traceback for a client that hung up first (Windows' Proactor loop).
+
+    When the app quits or reloads, the loop's ``shutdown()`` of the closed socket raises
+    ConnectionResetError, which asyncio logs as an ERROR with a traceback. Nothing failed,
+    and engine.log is where the tracebacks of real failures are kept, so they stay out.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        exc = record.exc_info[1] if record.exc_info else None
+        return not (
+            isinstance(exc, ConnectionResetError) and "_call_connection_lost" in record.getMessage()
+        )
+
+
 def _setup_logging() -> None:
+    logging.getLogger("asyncio").addFilter(_ClosedPipeFilter())
     logs = load_settings().logs_path
     try:
         logs.mkdir(parents=True, exist_ok=True)
