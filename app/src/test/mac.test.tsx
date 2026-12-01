@@ -334,6 +334,20 @@ describe('the trimmer on a Mac', () => {
     )
   const chip = (name: string) => screen.getByRole('button', { name })
 
+  it('shows a stem by the name the user gave it, and mixes it under that name', () => {
+    const named = { ...job, stems: [stem('kick', 'drums'), { ...stem('snare', 'drums'), label: 'Rim' }, stem('bass')] } as Job
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {tree(<TrimEditor song={songOfJob(named)} initial={FRESH} instant={false} leaving={false} onBack={vi.fn()} onCommit={vi.fn(async () => undefined)} />)}
+      </QueryClientProvider>,
+    )
+    expect(chip('Rim')).toHaveAttribute('data-chip', 'stem:snare')
+    fireEvent.click(chip('Rim'))
+    fireEvent.click(chip('bass'), { metaKey: true })
+    expect(chip('Rim')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('bass')).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('places freely with Option, and names Command for zooming', () => {
     expect(freeKey()).toBe('Option')
     expect(modName()).toBe('⌘')

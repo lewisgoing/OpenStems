@@ -80,9 +80,11 @@ interface NameFieldProps {
   onSave: (name: string | null) => void
   onError: (message: string) => void
   onClose: () => void
+  /** What the field names, for a screen reader: "Song name", "Name of other drums". */
+  label?: string
 }
 
-function NameField({ name, own, className, hint, onSave, onError, onClose }: NameFieldProps) {
+export function NameField({ name, own, className, hint, onSave, onError, onClose, label = 'Song name' }: NameFieldProps) {
   const field = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(name)
   // Enter and Escape close the field, which blurs it: only the first of them counts.
@@ -108,7 +110,7 @@ function NameField({ name, own, className, hint, onSave, onError, onClose }: Nam
     <input
       ref={field}
       className={cn('name-input', className)}
-      aria-label="Song name"
+      aria-label={label}
       title={hint}
       // Emptied, the field says what the song is then called, and stays wide enough to type in.
       placeholder={own || 'Name'}
@@ -123,6 +125,12 @@ function NameField({ name, own, className, hint, onSave, onError, onClose }: Nam
       // title starts a rename: neither is meant inside the field.
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
+      // In a stem's drag handle the pointer selects text in the field, never drags the stem.
+      onPointerDown={(event) => event.stopPropagation()}
+      onDragStart={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      }}
       onKeyDown={(event) => {
         // Keys typed into a name are the name's: Space must not play, Escape must not close a panel.
         event.stopPropagation()

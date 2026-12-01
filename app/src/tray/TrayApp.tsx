@@ -23,7 +23,7 @@ import { dragAllHint, leftOutWord, splitEmpty, stemCount } from '@/lib/empty'
 import { cn, formatBytes, formatPercent, stemColor } from '@/lib/format'
 import { isMac, shortcut, words } from '@/platform'
 import { PendingDownload, useDropFlow, usePaste } from '@/state/dropflow'
-import { type MixFile, capitalize, groupsOf, mixLabel, useMixFile } from '@/state/mix'
+import { type MixFile, capitalize, mixName, stemWord, useMixFile } from '@/state/mix'
 import { SelectionProvider, useSelection } from '@/state/selection'
 import { ACTIVE, StartButton, StateIcon, StemsMark, statusText } from '@/views/QueueView'
 import { useTheme } from '@/lib/theme'
@@ -758,7 +758,7 @@ export function QuickRow({ job, separatePart = false, expanded, fresh, onPick, a
                     <span className="stem-dot h-1.5 w-1.5 rounded-full" />
                   )}
                 </span>
-                <span className="truncate">{stem.name}</span>
+                <span className="truncate">{stemWord(stem)}</span>
               </div>
             )
           })}
@@ -825,7 +825,7 @@ function MixBar({ job, mixer }: { job: Job; mixer: Mixer }) {
       ? 'Click a stem to leave it out'
       : empty
         ? 'Nothing is in the mix'
-        : capitalize(mixLabel(chosen, names, groupsOf(job.stems)))
+        : capitalize(mixName(chosen, job.stems))
   return (
     <div className="mix-bar mt-2 ml-[24px] flex items-center gap-2" data-testid="mix-bar" onClick={(event) => event.stopPropagation()}>
       <button

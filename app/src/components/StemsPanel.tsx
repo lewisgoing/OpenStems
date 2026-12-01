@@ -2,15 +2,15 @@ import { Blend, Eye, EyeOff, FolderOpen, GripVertical, Layers, Music2, Pause, Pe
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type StemFile, type StemSet, fileUrl } from '@/api/client'
 import { useEngine } from '@/api/engine'
-import { useSetAnalysis, useSetHidden } from '@/api/queries'
+import { useSetAnalysis, useSetHidden, useSetLabels } from '@/api/queries'
 import { type PlayerState, StemPlayer } from '@/audio/player'
 import { dragAllHint, hideChoice, isLeftOut, leftOutWord, splitEmpty } from '@/lib/empty'
 import { cn, formatTime, stemColor } from '@/lib/format'
 import { tempoKeyOf } from '@/lib/tempokey'
 import { modClick, modKey, words } from '@/platform'
-import { capitalize, groupsOf, mixLabel, partName, stemSections, useMixFile } from '@/state/mix'
+import { capitalize, mixName as mixNameOf, partName, shownName, stemSections, stemWord, useMixFile } from '@/state/mix'
 import { JobNotes } from './Fit'
-import { SongName } from './SongName'
+import { NameField, SongName } from './SongName'
 import { TempoKey } from './TempoKey'
 import { useToast } from './toast'
 import { Button, IconButton, Tooltip } from './ui'
@@ -126,6 +126,7 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
     if (empty.length === 0) setShowEmpty(false)
   }, [empty.length])
   const setHidden = useSetHidden()
+  const setLabels = useSetLabels()
   const { player, state, playPause } = useStemPlayer(stems)
   // Back from the trimmer, solo and mute are as they were left. Applied so that running it
   // again (React's development mode does) changes nothing.
@@ -191,7 +192,7 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
   const mixFile = useMixFile(directory, stems, partial ? audibleNames : null, toast.error)
   const onlyAudible = audibleNames.length === 1 ? stems.find((s) => s.name === audibleNames[0]) : undefined
   const mixPath = onlyAudible ? onlyAudible.path : mixFile.path
-  const mixName = capitalize(mixLabel(audibleNames, names, groupsOf(stems)))
+  const mixName = capitalize(mixNameOf(audibleNames, stems))
   const sections = useMemo(() => stemSections(stems), [stems])
   const grouped = sections.some((section) => section.group)
   const { bpm, key } = tempoKeyOf(analysis)
@@ -350,6 +351,11 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
                       .mutateAsync({ directory, stems: { [stem.name]: hideChoice(stem, hideEmpty) } })
                       .then((set) => onRetagged?.(set), toast.error)
                   }
+                  onLabel={(label) =>
+                    // Kept with the song: its files are renamed and every list says it.
+                    setLabels.mutateAsync({ directory, stems: { [stem.name]: label } }).then((set) => onRetagged?.(set))
+                  }
+                  onError={toast.error}
                 />
               ))}
             </ul>
@@ -401,21 +407,40 @@ interface StemRowProps {
   out: boolean
   /** Leave this stem out of the song's lists, or bring it back. */
   onHide: () => void
+  /** Give the stem a name of the user's own; null gives it the recipe's. Its files follow. */
+  onLabel: (label: string | null) => Promise<unknown>
+  onError: (message: string) => void
 }
 
-function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSeek, gain, out, onHide }: StemRowProps) {
+function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSeek, gain, out, onHide, onLabel, onError }: StemRowProps) {
   const theme = useTheme()
   const color = stemColor(stem.name, theme)
   const audible = player.isAudible(stem.name)
   const soloed = state.soloed.has(stem.name)
   const muted = state.muted.has(stem.name)
+  // The name typed in is a field in place of the name, opened by a double click or F2 on
+  // the handle. At once, with no motion: typing follows it.
+  const [naming, setNaming] = useState(false)
+  // The name just typed, shown until the engine's answer is in the list: no flash of the old one.
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => setPending(null), [stem.label])
+  const word = stemWord(stem)
+  const shown = pending ?? shownName(stem)
+  const status = stem.hidden === true ? `${word}: hidden` : stem.empty ? `${word}: empty` : word
+  const rename = (typed: string | null) => {
+    setPending(typed ?? partName(stem.name, stem.group))
+    onLabel(typed).catch((error: unknown) => {
+      setPending(null)
+      onError(error instanceof Error ? error.message : String(error))
+    })
+  }
   return (
     <li data-testid="stem-row" data-empty={stem.empty || undefined} data-out={out || undefined} className={cn('group/row flex items-center gap-2 rounded-[8px] py-1.5 pr-2 pl-1', dragging && 'bg-raised')}>
       <div
-        draggable
+        draggable={!naming}
         role="button"
         tabIndex={0}
-        aria-label={`Drag ${stem.name}`}
+        aria-label={`Drag ${word}`}
         data-testid="drag-stem"
         data-path={stem.path}
         className="stem-handle pressable flex w-[112px] flex-none items-center gap-1.5 rounded-[6px] py-1 pr-1"
@@ -425,16 +450,42 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
         }}
         onDragEnd={() => onDragging(null)}
         onPointerUp={() => onDragging(null)}
+        onKeyDown={(event) => {
+          // F2 on a stem renames the stem, not the song as it does elsewhere in the panel.
+          if (event.key !== 'F2' || naming || modKey(event) || event.altKey || event.shiftKey) return
+          event.preventDefault()
+          event.stopPropagation()
+          setNaming(true)
+        }}
       >
         <GripVertical size={13} className="flex-none text-faint" />
         <span className="h-2 w-2 flex-none rounded-full" style={{ background: color }} />
-        {/* Under its group's heading a part goes by its short name: "lead", not "lead vocals". */}
-        <span
-          className={cn('truncate font-medium', (stem.empty || out) && 'text-muted')}
-          title={stem.hidden === true ? `${stem.name}: hidden` : stem.empty ? `${stem.name}: empty` : stem.name}
-        >
-          {partName(stem.name, stem.group)}
-        </span>
+        {naming ? (
+          <NameField
+            name={shown}
+            own={partName(stem.name, stem.group)}
+            label={`Name of ${stem.name}`}
+            className="min-w-0 font-medium"
+            hint="Its files take the name too"
+            onError={onError}
+            onClose={() => setNaming(false)}
+            onSave={(typed) => {
+              // Its short name typed back is the recipe's name: no name of the user's.
+              rename(typed === null || typed === partName(stem.name, stem.group) ? null : typed)
+            }}
+          />
+        ) : (
+          // Under its group's heading a part goes by its short name: "lead", not "lead
+          // vocals". A name the user gave it is shown as given.
+          <span
+            className={cn('truncate font-medium', (stem.empty || out) && 'text-muted')}
+            title={`${status}\nDouble-click or F2 to rename`}
+            data-testid="stem-name"
+            onDoubleClick={() => setNaming(true)}
+          >
+            {shown}
+          </span>
+        )}
       </div>
       <Waveform peaksPath={stem.peaks} color={color} getProgress={getProgress} onSeek={onSeek} dimmed={!audible} label={stem.name} gain={gain} />
       <div className="flex flex-none items-center gap-0.5">

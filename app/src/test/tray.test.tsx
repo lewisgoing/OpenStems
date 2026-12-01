@@ -86,6 +86,7 @@ vi.mock('@/api/queries', () => ({
   useJobActions: () => actions,
   useSetAnalysis: () => setAnalysis,
   useSetHidden: () => setHidden,
+  useSetLabels: () => ({ mutateAsync: vi.fn(async () => ({})) }),
   useRename: () => rename,
   useLinks: () => ({ data: links }),
   useLinkActions: () => linkActions,
