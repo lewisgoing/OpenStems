@@ -50,6 +50,8 @@ Engine (run from `engine/`):
   the route, a second separation, a rename), with the FakeEngine
 - `uv run pytest tests/test_rename.py`: a song's name by the user (the rule, a run under a
   name, stems renamed on the disk, both routes), with the FakeEngine
+- `uv run pytest tests/test_stem_names.py`: a stem named by the user (its files, clashes
+  refused, a song rename and a tempo after it, a second separation, mixes, the route)
 - `uv run pytest tests/test_empty_stems.py`: which stems are empty (the rule, the peak a run
   measures, stems from before it, the setting), with the FakeEngine
 - `uv run openstems serve`: start the local API (prints a JSON line with port and token)
@@ -110,7 +112,9 @@ App (run from `app/`):
   from the song's manifest, the part, and the steps kept across leaving the song.
   `UNDO_SHOTS=<folder>` saves two pictures of it
 - `pnpm e2e rename`: a song renamed from its row's menu before it runs, then its stems on
-  the disk from the stems panel (also while they play) and from History
+  the disk from the stems panel (also while they play) and from History; and a stem renamed
+  in the panel (a double click, F2), its file on the disk. `STEM_SHOTS=<folder>` saves two
+  pictures of that
 - `pnpm exec playwright test e2e/empty-stems.spec.ts`: stems with nothing in them left out of
   the panel, the quick-drop window and the drag handles (`OPENSTEMS_FAKE_EMPTY=<stem>,<stem>`
   leaves those FakeEngine stems a hiss). `EMPTY_SHOTS=<folder>` saves pictures of it
@@ -467,6 +471,24 @@ with `takesFocus` keeps the closing menu from taking the focus back: `finalFocus
 click does not move it (`doubleClick`: not a row of the queue or History whose stems are
 closed, since the first click opens them and the list can reflow). The quick-drop window has none.
 `docs/adr/0028-rename.md`.
+
+A stem's name: a stem can take a name of the user's own, `label` in the manifest's stem,
+`Stem` and `StemFile` ("Open Hat" for "other drums"). `name` stays the recipe's and is the
+stem's identity everywhere (colour, group, peaks, solo and mute, hidden, requests, chips,
+cache key); only what people read takes the label, and its audio and MIDI files are called
+by it through `{stem}`. `stem_word` (`domain/stem.py`) and `stemWord` (`state/mix.ts`) are
+"the label, else the name": every place that fills `{stem}` from a manifest asks it (the
+run, `rename_song`, the retag, mixes, clips), or a named stem's file is not found again.
+`shownName` is what a row shows (the label, else `partName`), and `mixName` names a mix by
+the stems' words, as `render_mix` names its file. `POST /v1/stemsets/labels`
+(`pipeline/stemname.py`, `set_labels`, `Service.set_labels`) renames like `rename_song`:
+planned and checked first, never over a file, two stems never one name, undone on a
+failure, refused while the song runs. A second separation into the same folder keeps the
+labels (`_labels` in `pipeline/run.py`). What may be typed is the song name's rule
+(`clean_name` with its noun, `cleanName`). In the app the name inside a stem row's drag
+handle turns into `NameField` (from `SongName.tsx`) on a double click or F2 on the focused
+handle, so nothing is added at the row's end. Group headings are not renamed.
+`docs/adr/0030-rename-stems.md`.
 
 Clips: a stretch of a song as a file of its own, to drag into a DAW. `POST /v1/clips`
 (`pipeline/clip.py`) cuts it from stems of one stem set, summed into one file or one file
