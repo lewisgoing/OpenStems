@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Quieter logs.** On Windows the engine no longer writes a traceback to `engine.log` each
+  time the app closes its connection: nothing had failed, and it buried the tracebacks of
+  real failures. The updater's warning about a web installer at every start is gone too
+  (the Windows build is the full installer). A Mac had neither and is unchanged.
+
 ## 0.4.6 (2026-11-25)
 
 - **Undo and redo in the trimmer.** A beat grid that went wrong can be put right: Ctrl+Z

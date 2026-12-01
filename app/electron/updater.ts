@@ -19,6 +19,8 @@ function updater() {
   // The user starts the download and the restart.
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
+  // The Windows build is the full NSIS installer, never the web one (a Mac ignores this).
+  autoUpdater.disableWebInstaller = true
   autoUpdater.logger = {
     info: (message: unknown) => log(`updater: ${String(message)}`),
     warn: (message: unknown) => log(`updater warning: ${String(message)}`),
