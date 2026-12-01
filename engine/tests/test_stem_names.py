@@ -4,6 +4,7 @@ separation, mixes and clips."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,37 @@ def test_names_that_would_clash_are_refused_before_anything_changes(
     assert "label" not in by_name(read_manifest(folder))["bass"]  # type: ignore[arg-type]
     with pytest.raises(DomainError):
         set_labels(tmp_path, {"bass": "Low"})
+
+
+def test_a_part_cannot_take_its_groups_name(pipeline, song: Path, tmp_path: Path) -> None:
+    result = pipeline.run(song, full_song(), tmp_path / "out", RunOptions())
+    folder = Path(result.directory)
+    # Bass and other as the parts of one group, "low end", as every-stem's kit is of drums.
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    for stem in manifest["stems"]:
+        if stem["name"] in {"bass", "other"}:
+            stem["group"] = "low end"
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(DomainError, match="name of a group"):
+        set_labels(folder, {"other": "Low End"})
+    named = set_labels(folder, {"other": "Pad"})
+    assert by_name(named)["other"]["file"] == f"{song.stem} - Pad.wav"
+
+
+def test_stems_that_trade_names_keep_their_own_audio(pipeline, song: Path, tmp_path: Path) -> None:
+    result = pipeline.run(song, full_song(), tmp_path / "out", RunOptions())
+    folder = Path(result.directory)
+    sound = {s["name"]: (folder / s["file"]).read_bytes() for s in result.manifest["stems"]}
+    # Bass's new file is drums' file as it is now: a chain, in either order of the stems.
+    manifest = set_labels(folder, {"drums": "Low", "bass": "drums"})
+    for stem in manifest["stems"]:
+        assert (folder / stem["file"]).read_bytes() == sound[stem["name"]], stem["name"]
+    # And a swap.
+    manifest = set_labels(folder, {"drums": "bass", "bass": "Low"})
+    manifest = set_labels(folder, {"drums": "vocals", "vocals": "drums"})
+    for stem in manifest["stems"]:
+        assert (folder / stem["file"]).read_bytes() == sound[stem["name"]], stem["name"]
+    assert len(audio_of(folder)) == len(manifest["stems"])
 
 
 def test_a_named_stem_follows_a_song_rename_and_a_tempo(

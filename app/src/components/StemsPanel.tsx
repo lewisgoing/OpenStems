@@ -366,8 +366,8 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
           // where they would have been.
           // Shown or hidden at once: the list is what changes, and it is looked at.
           <li className="mt-1 flex items-center gap-2 py-1 pr-1 pl-[27px] text-[12px] text-faint" data-testid="empty-stems">
-            <span className="min-w-0 flex-1 truncate" title={empty.map((stem) => stem.name).join(', ')}>
-              {empty.length} {word}{showEmpty ? ' shown' : ''}: {empty.map((stem) => stem.name).join(', ')}
+            <span className="min-w-0 flex-1 truncate" title={empty.map(stemWord).join(', ')}>
+              {empty.length} {word}{showEmpty ? ' shown' : ''}: {empty.map(stemWord).join(', ')}
             </span>
             <Button
               size="sm"
@@ -464,7 +464,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
           <NameField
             name={shown}
             own={partName(stem.name, stem.group)}
-            label={`Name of ${stem.name}`}
+            label={`Name of ${word}`}
             className="min-w-0 font-medium"
             hint="Its files take the name too"
             onError={onError}
@@ -491,7 +491,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
       <div className="flex flex-none items-center gap-0.5">
         <button
           type="button"
-          aria-label={`Solo ${stem.name}`}
+          aria-label={`Solo ${word}`}
           aria-pressed={soloed}
           title={`Solo (${modClick()} to add)`}
           className={cn(TOGGLE, soloed && SOLO_ON)}
@@ -501,7 +501,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
         </button>
         <button
           type="button"
-          aria-label={`Mute ${stem.name}`}
+          aria-label={`Mute ${word}`}
           aria-pressed={muted}
           title="Mute"
           className={cn(TOGGLE, muted && MUTE_ON)}
@@ -514,7 +514,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
         <Tooltip label={out ? 'Keep this stem in the list' : 'Hide this stem: it stays out of the list and of Drag all'}>
           <button
             type="button"
-            aria-label={out ? `Show ${stem.name} again` : `Hide ${stem.name}`}
+            aria-label={out ? `Show ${word} again` : `Hide ${word}`}
             data-testid="stem-hide"
             className={cn('stem-toggle pressable grid h-6 w-6 place-items-center rounded-[5px] border border-transparent', !out && 'reveal-on-hover')}
             onClick={onHide}
@@ -528,7 +528,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
               draggable
               role="button"
               tabIndex={0}
-              aria-label={`Drag ${stem.name} MIDI`}
+              aria-label={`Drag ${word} MIDI`}
               className="stem-handle pressable grid h-6 w-6 place-items-center rounded-[5px] text-muted"
               onDragStart={(event) => startDrag(event, [stem.midi ?? ''])}
             >

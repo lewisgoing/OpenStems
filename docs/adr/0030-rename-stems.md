@@ -35,6 +35,14 @@ A stem takes an optional name of the user's own, `label`, beside the recipe's `n
   clips made before a rename keep their names, as they do for a song (ADR 0028).
 - **What may be typed** is the song name's rule (`clean_name`, `cleanName`, the cases in
   `song_names.json`). Emptied, or its own name typed back, the stem goes by the recipe's.
+  A group's name is refused on a part ("drums" for "other drums" would read as the whole
+  kit), and so is another stem's.
+- **Stems that trade names** in one request (bass takes drums' file name while drums takes
+  another) never land on each other: every file first moves aside under a name of its own,
+  then takes its new one.
+- **One name per row for a screen reader.** Every button of a stem's row (drag, solo,
+  mute, hide, its field) says the stem's word, as the quick-drop window's buttons and the
+  left-out line under the list do.
 - **The way in** is the stem's name inside its drag handle: a double click, or F2 on the
   focused handle (which renames the stem, not the song). The field takes the name's place
   in the 112 px handle, so no button is added at the row's end and every waveform keeps

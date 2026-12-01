@@ -31,6 +31,11 @@ def _cleaned(stems: dict[str, dict[str, Any]], labels: dict[str, str | None]) ->
         label = clean_name(typed, "a stem's name") or ""
         # Its own name typed back is no name of the user's.
         out[name] = "" if label == name else label
+    # A group's name is the whole group's: on a part it would read as all of the kit.
+    groups = {str(stem["group"]).lower() for stem in stems.values() if stem.get("group")}
+    for label in out.values():
+        if label.lower() in groups:
+            raise DomainError(f'"{label}" is the name of a group of this song\'s stems')
     words = {
         name: out.get(name, str(stem.get("label") or "")) or name for name, stem in stems.items()
     }
@@ -117,11 +122,17 @@ def set_labels(directory: Path, labels: dict[str, str | None]) -> dict[str, Any]
             if stem.get(field) in moves:
                 stem[field] = moves[stem[field]]
 
+    # Every file leaves first, under a name of its own, and then takes its new one: stems
+    # that trade names (bass's new file is drums' file now) never land on one another.
+    aside = {was: f".{n}.renaming-{was}" for n, was in enumerate(moves)}
     done: list[tuple[Path, Path]] = []
     try:
+        for was, temp in aside.items():
+            os.replace(directory / was, directory / temp)
+            done.append((directory / was, directory / temp))
         for was, now in moves.items():
-            os.replace(directory / was, directory / now)
-            done.append((directory / was, directory / now))
+            os.replace(directory / aside[was], directory / now)
+            done.append((directory / aside[was], directory / now))
         _write_manifest(directory, updated)
     except OSError as exc:
         for was_path, now_path in reversed(done):

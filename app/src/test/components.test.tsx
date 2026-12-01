@@ -1094,14 +1094,15 @@ describe('StemsPanel: naming a stem', () => {
   it('shows a name the user gave, everywhere the stem is named, and keeps it keyed by its own', () => {
     panel([kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])
     expect(nameOf('Open Hat')).toHaveTextContent(/^Open Hat$/)
-    // Solo and mute still pick it out by the recipe's name.
-    expect(screen.getByRole('button', { name: 'Solo other drums' })).toBeInTheDocument()
+    // Every button of the row says it by that name; the panel still asks for it by its own.
+    expect(screen.getByRole('button', { name: 'Solo Open Hat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hide Open Hat' })).toBeInTheDocument()
   })
 
   it('emptied, or given its own name back, the stem goes by the recipe\'s name', async () => {
     panel([kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])
     await userEvent.dblClick(nameOf('Open Hat'))
-    const field = screen.getByRole('textbox', { name: 'Name of other drums' })
+    const field = screen.getByRole('textbox', { name: 'Name of Open Hat' })
     expect(field).toHaveAttribute('placeholder', 'other')
     await userEvent.clear(field)
     await userEvent.keyboard('{Enter}')

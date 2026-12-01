@@ -726,7 +726,7 @@ export function QuickRow({ job, separatePart = false, expanded, fresh, onPick, a
                 role="button"
                 tabIndex={0}
                 aria-pressed={mixer ? inMix : playing}
-                aria-label={mixer ? `${stem.name} in the mix` : playing ? `Stop ${stem.name}` : `Play ${stem.name}`}
+                aria-label={mixer ? `${stemWord(stem)} in the mix` : playing ? `Stop ${stemWord(stem)}` : `Play ${stemWord(stem)}`}
                 title={
                   mixer
                     ? 'Click to leave it out of the mix or put it back, drag for this stem alone'
