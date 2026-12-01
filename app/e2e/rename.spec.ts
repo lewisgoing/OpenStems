@@ -212,3 +212,64 @@ test('rename: the longest name stays inside its row, as a field and as a title',
   await expect(page.getByRole('alert')).toHaveText('A name can be up to 120 characters.')
   await expect(row.getByTestId('drag-source')).toHaveText(long)
 })
+
+// A stem takes a name of the user's own in the stems panel: its file is renamed by it, and
+// the row stays as wide as the others. STEM_SHOTS=<folder> saves pictures of it.
+test('rename a stem: drums becomes Kit, on the screen and on the disk', async () => {
+  const page = ctx.page
+  const shots = process.env.STEM_SHOTS
+  const shoot = async (name: string) => {
+    if (shots) await page.screenshot({ path: join(shots, `${name}.png`) })
+  }
+  await page.getByTestId('file-input').setInputFiles([join(ctx.fixtures, 'First Song.mp3')])
+  await page.getByRole('button', { name: 'Start 1 song' }).click()
+  const done = page.locator('[data-testid="job-row"][data-state="done"]')
+  await expect(done).toHaveCount(1)
+  await done.click()
+  const panel = page.getByLabel('Stems')
+  const folder = join(ctx.outputDir, 'First Song', 'full-song')
+  const stemOf = (name: string) =>
+    (manifest(folder).stems as { name?: string; file: string; label?: string }[]).find((stem) => stem.name === name)
+  const before = stemOf('drums')?.file ?? ''
+  expect(before).toBe('First Song - drums.wav')
+
+  const handle = panel.getByRole('button', { name: 'Drag drums' })
+  const widths = async () => (await panel.getByTestId('waveform').all()).map(async (w) => (await w.boundingBox())?.width ?? 0)
+  const wide = await Promise.all(await widths())
+  await handle.getByTestId('stem-name').dblclick()
+  const field = panel.getByLabel('Name of drums')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('drums')
+  await page.keyboard.type('Kit')
+  await shoot('stem-rename-1-field')
+  // Typing does not widen the row's handle: the waveforms stay as wide as they were.
+  expect(await Promise.all(await widths())).toEqual(wide)
+  await page.keyboard.press('Enter')
+
+  await expect.poll(() => stemOf('drums')?.label).toBe('Kit')
+  expect(stemOf('drums')?.file).toBe('First Song - Kit.wav')
+  expect(existsSync(join(folder, 'First Song - Kit.wav'))).toBe(true)
+  expect(existsSync(join(folder, before))).toBe(false)
+  const named = panel.getByRole('button', { name: 'Drag Kit' })
+  await expect(named.getByTestId('stem-name')).toHaveText('Kit')
+  // The stem dragged out is the renamed file.
+  await expect.poll(async () => (await named.getAttribute('data-path'))?.split(/[/\\]/).pop()).toBe('First Song - Kit.wav')
+  // Solo still picks it out, and it plays.
+  await panel.getByRole('button', { name: 'Solo drums' }).click()
+  await panel.getByRole('button', { name: 'Play' }).click()
+  await expect(panel.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await shoot('stem-rename-2-named')
+
+  // F2 on the stem, emptied: the recipe's name and file come back.
+  await panel.getByRole('button', { name: 'Pause' }).click()
+  await named.focus()
+  await page.keyboard.press('F2')
+  await expect(panel.getByLabel('Name of drums')).toBeFocused()
+  await expect(panel.getByLabel('Song name')).toHaveCount(0)
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => stemOf('drums')?.label ?? null).toBe(null)
+  expect(stemOf('drums')?.file).toBe(before)
+  await expect(panel.getByRole('button', { name: 'Drag drums' })).toBeVisible()
+})
