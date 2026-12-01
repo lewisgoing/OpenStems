@@ -120,6 +120,7 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
   const empty = split.hidden
   const stems = showEmpty ? every : split.shown
   const hidden = every.length - stems.length
+  const midiSlot = stems.some((stem) => Boolean(stem.midi))
   const word = leftOutWord(empty)
   // With nothing left out there is nothing to be showing: the next stem hidden goes at once.
   useEffect(() => {
@@ -329,6 +330,7 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
                 player={player}
                 state={state}
                 onError={toast.error}
+                midiSlot={midiSlot}
               />
             )}
             <ul className="m-0 list-none p-0">
@@ -344,6 +346,7 @@ export function StemsPanel({ title, source, subtitle, directory, stems: every, h
                   onSeek={seek}
                   gain={gain}
                   out={isLeftOut(stem, hideEmpty) && empty.length > 0}
+                  midiSlot={midiSlot}
                   onHide={() =>
                     // Kept with the song: it is hidden in both windows, and still is tomorrow.
                     void setHidden
@@ -388,6 +391,12 @@ const TOGGLE = 'stem-toggle press h-6 w-6 rounded-[5px] border border-transparen
 const SOLO_ON = 'border-accent-fg/50 bg-accent/15 !text-accent-fg'
 const MUTE_ON = 'border-danger/50 bg-danger/15 !text-danger'
 
+/** The room a small button takes at a row's end, kept where a row has no such button, so
+ *  every waveform is as wide as the next and the playhead is one line down the list. */
+function Slot() {
+  return <span aria-hidden="true" data-testid="stem-slot" className="h-6 w-6 flex-none" />
+}
+
 interface StemRowProps {
   stem: StemFile
   player: StemPlayer
@@ -401,9 +410,11 @@ interface StemRowProps {
   out: boolean
   /** Leave this stem out of the song's lists, or bring it back. */
   onHide: () => void
+  /** Some stem in the list has a MIDI file: keep room for its handle on every row. */
+  midiSlot: boolean
 }
 
-function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSeek, gain, out, onHide }: StemRowProps) {
+function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSeek, gain, out, onHide, midiSlot }: StemRowProps) {
   const theme = useTheme()
   const color = stemColor(stem.name, theme)
   const audible = player.isAudible(stem.name)
@@ -471,6 +482,7 @@ function StemRow({ stem, player, state, dragging, onDragging, getProgress, onSee
             {out ? <Eye size={13} /> : <EyeOff size={13} />}
           </button>
         </Tooltip>
+        {!stem.midi && midiSlot && <Slot />}
         {stem.midi && (
           <Tooltip label="Drag the MIDI file">
             <div
@@ -498,6 +510,8 @@ interface GroupHeaderProps {
   player: StemPlayer
   state: PlayerState
   onError: (error: unknown) => void
+  /** The parts below keep room for a MIDI handle. */
+  midiSlot: boolean
 }
 
 /**
@@ -506,7 +520,7 @@ interface GroupHeaderProps {
  * here act on every part at once, and the handle drags the parts out as one file, which
  * the engine writes when the pointer first comes near: a drag needs the file to exist.
  */
-function GroupHeader({ group, members, stems, directory, player, state, onError }: GroupHeaderProps) {
+function GroupHeader({ group, members, stems, directory, player, state, onError, midiSlot }: GroupHeaderProps) {
   const names = members.map((stem) => stem.name)
   const [wanted, setWanted] = useState(false)
   const file = useMixFile(directory, stems, wanted ? names : null, onError)
@@ -559,6 +573,9 @@ function GroupHeader({ group, members, stems, directory, player, state, onError 
         >
           M
         </button>
+        {/* Under the parts' Hide and MIDI buttons, so S and M stand over theirs. */}
+        <Slot />
+        {midiSlot && <Slot />}
       </div>
     </div>
   )

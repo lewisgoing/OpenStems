@@ -636,6 +636,26 @@ describe('StemsPanel: the mix you hear', () => {
   })
 })
 
+describe('StemsPanel: rows of one width', () => {
+  // The controls at a row's end: S, M, Hide, and the MIDI handle or room for it.
+  const ends = () =>
+    [...screen.getAllByTestId('stem-row'), ...screen.getAllByTestId('stem-group')].map((row) => row.lastElementChild!.childElementCount)
+
+  it('keeps room for a MIDI handle on every row and heading once one stem has a MIDI file', () => {
+    const stems = [{ ...stem('kick'), group: 'drums' }, { ...stem('snare'), group: 'drums' }, { ...stem('bass'), midi: 'D:/out/bass.mid' }]
+    wrap(<StemsPanel title="Song" subtitle="Every stem" directory="D:\\out" stems={stems} onClose={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Drag bass MIDI' })).toBeInTheDocument()
+    expect(new Set(ends())).toEqual(new Set([4]))
+    expect(screen.getAllByTestId('stem-slot').every((slot) => slot.getAttribute('aria-hidden') === 'true')).toBe(true)
+  })
+
+  it('keeps no room for one when no stem has a MIDI file', () => {
+    const stems = [{ ...stem('kick'), group: 'drums' }, { ...stem('snare'), group: 'drums' }, stem('bass')]
+    wrap(<StemsPanel title="Song" subtitle="Every stem" directory="D:\\out" stems={stems} onClose={vi.fn()} />)
+    expect(new Set(ends())).toEqual(new Set([3]))
+  })
+})
+
 describe('StemsPanel: a set with groups', () => {
   const stems = [
     { ...stem('lead vocals'), group: 'vocals' },
