@@ -266,6 +266,23 @@ export function useSetHidden() {
 }
 
 /**
+ * Names the user gives stems of one stem set ("Open Hat" for "other drums"); null gives a
+ * stem the recipe's name back. Its files are renamed by it. Resolves with the stem set.
+ */
+export function useSetLabels() {
+  const { api } = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ directory, stems }: { directory: string; stems: Record<string, string | null> }) =>
+      unwrap(api.POST('/v1/stemsets/labels', { body: { directory, stems } })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.jobs })
+      void queryClient.invalidateQueries({ queryKey: ['stemsets'] })
+    },
+  })
+}
+
+/**
  * A song's name, by the user; null gives it its file's name back. The name is the song's:
  * every row of the same file follows, and stems that are written are renamed on the disk,
  * their folder and their files. Both resolve with the song as it is now.

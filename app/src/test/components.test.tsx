@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { mixName } from '@/state/mix'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +18,7 @@ import { bridge } from './setup'
 
 const setAnalysis = { job: { mutateAsync: vi.fn() }, stemSet: { mutateAsync: vi.fn() } }
 const setHidden = { mutateAsync: vi.fn(async (_change: { directory: string; stems: Record<string, boolean | null> }) => ({}) as never) }
+const setLabels = { mutateAsync: vi.fn(async (_change: { directory: string; stems: Record<string, string | null> }) => ({}) as never) }
 const rename = { job: { mutateAsync: vi.fn(async (_change: { id: string; name: string | null }) => undefined) }, stemSet: { mutateAsync: vi.fn(async (_change: { directory: string; name: string | null }) => undefined) } }
 const actions = {
   startAll: { mutate: vi.fn() },
@@ -51,6 +53,7 @@ vi.mock('@/api/queries', () => ({
   useJobActions: () => actions,
   useSetAnalysis: () => setAnalysis,
   useSetHidden: () => setHidden,
+  useSetLabels: () => setLabels,
   useRename: () => rename,
   useLinks: () => ({ data: links }),
   useLinkActions: () => linkActions,
@@ -1046,6 +1049,87 @@ describe('a stem hidden by hand, as plain functions', () => {
     expect(leftOutWord([{ empty: true }, { hidden: true }])).toBe('hidden')
     expect(dragAllHint(4, 2, 'hidden')).toBe('Drag the 4 stems shown into your DAW or a folder. 2 hidden ones stay behind')
     expect(dragAllHint(1, 1, 'hidden')).toBe('Drag the one stem shown into your DAW or a folder. 1 hidden one stays behind')
+  })
+})
+
+describe('StemsPanel: naming a stem', () => {
+  const DIR = 'D:\\out\\Song\\every-stem'
+  const kit = [
+    { ...stem('kick'), group: 'drums' },
+    { ...stem('other drums'), group: 'drums' },
+    stem('bass'),
+  ]
+  const panel = (stems: StemFile[] = kit) =>
+    wrap(<StemsPanel title="Song" subtitle="Every stem" directory={DIR} stems={stems} onClose={vi.fn()} />)
+  const nameOf = (stemName: string) =>
+    within(screen.getByRole('button', { name: new RegExp(`^Drag ${stemName}$`) })).getByTestId('stem-name')
+
+  it('opens a field on a double click, and Enter saves the name for the stem', async () => {
+    panel()
+    await userEvent.dblClick(nameOf('other drums'))
+    const field = screen.getByRole('textbox', { name: 'Name of other drums' })
+    expect(field).toHaveValue('other')
+    expect(field).toHaveFocus()
+    await userEvent.clear(field)
+    await userEvent.type(field, 'Open Hat{Enter}')
+    expect(setLabels.mutateAsync).toHaveBeenCalledExactlyOnceWith({ directory: DIR, stems: { 'other drums': 'Open Hat' } })
+    // The name typed is shown at once, in the same place.
+    expect(screen.queryByRole('textbox', { name: /^Name of/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Open Hat')).toBeInTheDocument()
+  })
+
+  it('opens it on F2 too, renaming the stem and not the song', async () => {
+    const onRename = vi.fn(async () => undefined)
+    wrap(<StemsPanel title="Song" subtitle="Every stem" directory={DIR} stems={kit} onRename={onRename} onClose={vi.fn()} />)
+    screen.getByRole('button', { name: 'Drag kick' }).focus()
+    await userEvent.keyboard('{F2}')
+    expect(screen.getByRole('textbox', { name: 'Name of kick' })).toHaveFocus()
+    expect(screen.queryByRole('textbox', { name: 'Song name' })).not.toBeInTheDocument()
+    // Escape leaves it as it was.
+    await userEvent.keyboard('Thump{Escape}')
+    expect(setLabels.mutateAsync).not.toHaveBeenCalled()
+    expect(nameOf('kick')).toHaveTextContent('kick')
+  })
+
+  it('shows a name the user gave, everywhere the stem is named, and keeps it keyed by its own', () => {
+    panel([kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])
+    expect(nameOf('Open Hat')).toHaveTextContent(/^Open Hat$/)
+    // Every button of the row says it by that name; the panel still asks for it by its own.
+    expect(screen.getByRole('button', { name: 'Solo Open Hat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hide Open Hat' })).toBeInTheDocument()
+  })
+
+  it('emptied, or given its own name back, the stem goes by the recipe\'s name', async () => {
+    panel([kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])
+    await userEvent.dblClick(nameOf('Open Hat'))
+    const field = screen.getByRole('textbox', { name: 'Name of Open Hat' })
+    expect(field).toHaveAttribute('placeholder', 'other')
+    await userEvent.clear(field)
+    await userEvent.keyboard('{Enter}')
+    expect(setLabels.mutateAsync).toHaveBeenLastCalledWith({ directory: DIR, stems: { 'other drums': null } })
+    // Until the list has the engine's answer, the row is the one it was, showing what was typed.
+    await userEvent.dblClick(nameOf('Open Hat'))
+    await userEvent.clear(screen.getByRole('textbox', { name: /^Name of/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: /^Name of/ }), 'other{Enter}')
+    // The short name it already shows is no change: nothing more is sent.
+    expect(setLabels.mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why when the engine refuses, and shows the old name again', async () => {
+    setLabels.mutateAsync.mockRejectedValueOnce(new Error('another stem of this song is already called "bass"'))
+    panel()
+    await userEvent.dblClick(nameOf('kick'))
+    await userEvent.clear(screen.getByRole('textbox', { name: /^Name of/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: /^Name of/ }), 'Bass{Enter}')
+    expect(await screen.findByText(/already called "bass"/)).toBeInTheDocument()
+    expect(nameOf('kick')).toHaveTextContent(/^kick$/)
+  })
+
+  it('names a mix by what its stems go by', () => {
+    panel([kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])
+    expect(mixName(['other drums'], [kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])).toBe('Open Hat')
+    expect(mixName(['kick', 'bass'], [kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])).toBe('no Open Hat')
+    expect(mixName(['kick', 'other drums'], [kit[0]!, { ...kit[1]!, label: 'Open Hat' }, kit[2]!])).toBe('drums')
   })
 })
 

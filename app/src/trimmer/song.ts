@@ -13,6 +13,8 @@ import { type Grid, type Range, cleanRange } from '@/lib/grid'
 
 export interface TrimStem {
   name: string
+  /** The name the user gave the stem, shown in place of `name`. */
+  label?: string | null
   path: string
   /** The larger stem it is a part of: kick in drums. */
   group: string | null
@@ -104,6 +106,7 @@ function stemOf(stem: StemFile): TrimStem {
   const seconds = stem.samples && stem.sample_rate ? stem.samples / stem.sample_rate : null
   return {
     name: stem.name,
+    label: stem.label ?? null,
     path: stem.path,
     group: stem.group ?? null,
     peaks: stem.peaks ?? null,

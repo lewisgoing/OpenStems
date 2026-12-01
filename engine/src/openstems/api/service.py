@@ -159,6 +159,7 @@ def _job_stems(where: str, result: StemSet) -> list[dict[str, Any]]:
                 "group": s.group or None,
                 "peak": s.peak,
                 "hidden": s.hidden,
+                "label": s.label or None,
             }
             for s in result.stems
         ]
@@ -822,6 +823,27 @@ class Service:
         if self.jobs.writing_to(where):
             raise DomainError("this song is being separated again: wait until it is done")
         manifest = set_hidden(folder, choices)
+        self.index.save_stem_set(where, manifest)
+        result = stem_set_from_manifest(folder, manifest)
+        if result is not None:
+            self.jobs.output_changed(
+                where, _job_stems(where, result), manifest.get("analysis") or {}
+            )
+        self.bus.publish("stemsets.changed")
+        return self._indexed(where)
+
+    def set_labels(self, directory: str, labels: dict[str, str | None]) -> dict[str, Any]:
+        """Names the user gives stems in ``directory``: their files are renamed by them."""
+        from openstems.pipeline.run import stem_set_from_manifest
+        from openstems.pipeline.stemname import set_labels
+
+        folder = Path(directory)
+        if not self.is_served(folder) or not folder.is_dir():
+            raise DomainError("that folder does not hold a set of stems")
+        where = os.path.normpath(str(folder))
+        if self.jobs.writing_to(where):
+            raise DomainError("this song is being separated again: wait until it is done")
+        manifest = set_labels(folder, labels)
         self.index.save_stem_set(where, manifest)
         result = stem_set_from_manifest(folder, manifest)
         if result is not None:

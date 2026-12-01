@@ -107,6 +107,7 @@ def stem_set_payload(result: Any) -> dict[str, Any]:
                     "group": s.group or None,
                     "peak": s.peak,
                     "hidden": s.hidden,
+                    "label": s.label or None,
                 }
                 for s in result.stems
             ]

@@ -25,7 +25,7 @@ import {
   timeAtBar,
 } from '@/lib/grid'
 import type { ClipRequest } from '@/state/clip'
-import { capitalize, groupsOf, mixLabel, stemSections } from '@/state/mix'
+import { capitalize, mixName, stemSections, stemWord } from '@/state/mix'
 import type { TrimSong } from './song'
 
 /* ---- what is being trimmed ------------------------------------------------------- */
@@ -178,8 +178,11 @@ export function targetTitle(song: TrimSong, target: Target): string {
   if (target.kind === 'source') return 'Original'
   const names = targetStems(song, target)
   if (target.kind === 'all' || (names.length > 1 && names.length === song.stems.length)) return 'Every stem'
-  if (names.length === 1) return names[0] ?? ''
-  return capitalize(mixLabel(names, every(song), groupsOf(song.stems)))
+  if (names.length === 1) {
+    const only = song.stems.find((stem) => stem.name === names[0])
+    return only ? stemWord(only) : (names[0] ?? '')
+  }
+  return capitalize(mixName(names, song.stems))
 }
 
 /* ---- placing things on the timeline ----------------------------------------------- */

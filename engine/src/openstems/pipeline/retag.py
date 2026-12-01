@@ -19,7 +19,7 @@ from openstems.audio.write import set_tempo
 from openstems.domain.errors import DomainError
 from openstems.domain.grid import clean_downbeat
 from openstems.domain.naming import DEFAULT_TEMPLATE, render_name
-from openstems.domain.stem import MANIFEST_NAME
+from openstems.domain.stem import MANIFEST_NAME, stem_word
 from openstems.domain.tempo import notes_after_retag
 from openstems.pipeline.run import read_manifest
 
@@ -93,8 +93,8 @@ def _renames(
     before, after = tokens_of(manifest, old, directory), tokens_of(manifest, new, directory)
     moves: dict[str, str] = {}
     for stem in manifest.get("stems", []):
-        was = render_name(template, stem=str(stem["name"]), **before)
-        now = render_name(template, stem=str(stem["name"]), **after)
+        was = render_name(template, stem=stem_word(stem), **before)
+        now = render_name(template, stem=stem_word(stem), **after)
         for field in ("file", "midi"):
             name = stem.get(field)
             if name and str(name).startswith(was) and was != now:

@@ -21,7 +21,7 @@ from typing import Any
 
 from openstems.domain.errors import DomainError
 from openstems.domain.naming import DEFAULT_TEMPLATE, render_name, safe_component
-from openstems.domain.stem import MANIFEST_NAME
+from openstems.domain.stem import MANIFEST_NAME, stem_word
 from openstems.pipeline.retag import tokens_of
 from openstems.pipeline.run import read_manifest
 
@@ -46,8 +46,8 @@ def _file_moves(manifest: dict[str, Any], directory: Path, name: str) -> dict[st
     after = {**before, "track": name}
     moves: dict[str, str] = {}
     for stem in manifest.get("stems", []):
-        was = render_name(template, stem=str(stem["name"]), **before)
-        now = render_name(template, stem=str(stem["name"]), **after)
+        was = render_name(template, stem=stem_word(stem), **before)
+        now = render_name(template, stem=stem_word(stem), **after)
         for field in ("file", "midi"):
             file = stem.get(field)
             if file and str(file).startswith(was) and was != now:

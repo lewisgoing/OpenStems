@@ -232,6 +232,11 @@ title in the stems panel does it, or F2, in the queue and in History. Empty the 
 back to the file's name. The song's own file is never renamed. A project in a DAW that
 already uses the stems will need to find them again.
 
+**Rename a stem.** Double-click a stem's name in the stems panel, or press F2 on it, and
+type a name of your own: "other drums" can be Open Hat. Its file is renamed to match, and
+mixes and clips made from it are named by it. Empty the field to go back to the recipe's
+name. The stem keeps its colour and its place under its group's heading.
+
 <table>
   <tr>
     <td width="50%"><img src="docs/images/history.png" alt="The History view: four past separations with their stems"></td>
@@ -560,7 +565,7 @@ prints one JSON line with both. Everything the CLI does is there, with live prog
 | Clips and previews | `POST /v1/clips` (a stretch of a song's own file or of its stems, as WAV files), `POST /v1/sources/preview` (a song's own file to play and draw before it is separated, with its tempo and bar 1) |
 | Models | `GET /v1/models`, `POST /v1/models/{id}/pull`, `.../cancel`, `.../verify`, `DELETE /v1/models/{id}`, `POST /v1/models/import` |
 | Settings and system | `GET` and `PATCH /v1/settings`, `GET /v1/system`, `GET /v1/health`, `POST /v1/diagnostics` |
-| Files and history | `GET /v1/files?path=` (range requests), `GET /v1/peaks?path=`, `GET /v1/stemsets?q=`, `POST /v1/stemsets/rebuild`, `POST /v1/stemsets/analysis` (tempo, key and bar 1 of written stems), `POST /v1/stemsets/name` (rename a song's written stems, folder and files), `POST /v1/stemsets/hidden` (stems to leave out of the lists, or to keep in them) |
+| Files and history | `GET /v1/files?path=` (range requests), `GET /v1/peaks?path=`, `GET /v1/stemsets?q=`, `POST /v1/stemsets/rebuild`, `POST /v1/stemsets/analysis` (tempo, key and bar 1 of written stems), `POST /v1/stemsets/name` (rename a song's written stems, folder and files), `POST /v1/stemsets/hidden` (stems to leave out of the lists, or to keep in them), `POST /v1/stemsets/labels` (names of the user's own for stems, files renamed by them) |
 | Events | `WS /v1/events`: job and download progress, in order |
 
 One GPU worker process runs the queue, keeps the last model warm, and is restarted if it dies.

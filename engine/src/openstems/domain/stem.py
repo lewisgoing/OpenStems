@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -61,6 +62,10 @@ class Stem:
     # The user's own choice for the app's lists: True leaves the stem out, False keeps it
     # in though it is empty, None lets the app decide (`pipeline/levels.py`, `set_hidden`).
     hidden: bool | None = None
+    # The name the user gave the stem ("Open Hat" for "other drums"), or "". People read
+    # it and its file is called by it; ``name`` stays what the recipe calls the stem, and
+    # everything keyed by a stem (colour, groups, peaks, choices) goes by that.
+    label: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -78,7 +83,15 @@ class Stem:
             **({"group": self.group} if self.group else {}),
             **({"peak": self.peak} if self.peak is not None else {}),
             **({"hidden": self.hidden} if self.hidden is not None else {}),
+            **({"label": self.label} if self.label else {}),
         }
+
+
+def stem_word(stem: Mapping[str, Any]) -> str:
+    """What a stem of a manifest goes by where people read it and in its file's name: the
+    name the user gave it, else the recipe's. Every place that fills ``{stem}`` from a
+    manifest asks this, or a stem the user named would not be found by its file again."""
+    return str(stem.get("label") or stem["name"])
 
 
 @dataclass

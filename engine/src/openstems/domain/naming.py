@@ -33,8 +33,9 @@ def safe_component(name: str, fallback: str = "untitled") -> str:
     return name
 
 
-def clean_name(value: object) -> str | None:
-    """A song's name as the user typed it, or None for "the file's own name".
+def clean_name(value: object, what: str = "a song's name") -> str | None:
+    """A song's name as the user typed it, or None for "the file's own name". A stem's
+    name follows the same rule (``what`` says which it is), None giving it the recipe's.
 
     The name is what people read: it keeps characters a file name cannot hold, and
     `safe_component` replaces those where it names a folder or a file. The app checks what
@@ -46,16 +47,16 @@ def clean_name(value: object) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):
-        raise DomainError("a song's name must be text")
+        raise DomainError(f"{what} must be text")
     name = unicodedata.normalize("NFC", value)
     name = re.sub(r"[\x00-\x1f\x7f]", " ", name)
     name = re.sub(r"\s+", " ", name).strip()
     if not name:
         return None
     if len(name) > MAX_COMPONENT:
-        raise DomainError(f"a song's name can be up to {MAX_COMPONENT} characters")
+        raise DomainError(f"{what} can be up to {MAX_COMPONENT} characters")
     if not name.strip(" ."):
-        raise DomainError("a song's name needs more than dots")
+        raise DomainError(f"{what} needs more than dots")
     return name
 
 

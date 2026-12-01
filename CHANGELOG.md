@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Rename a stem.** Double-click a stem's name in the stems panel, or press F2 on it, and
+  type over it: "other drums" can be Open Hat. Its file (and its MIDI file) is renamed to
+  match, and the name is shown in History, the quick-drop window and the trimmer, and used
+  for mixes and clips made from it. It stays through a rename of the song, a new tempo or
+  key, and a second separation into the same folder. Empty the field to go back to the
+  recipe's name. The stem keeps its colour and its place in its group. Mixes and clips made
+  before keep their names. The same on Windows and a Mac, where it has not been seen yet.
+
 ## 0.4.6 (2026-11-25)
 
 - **Undo and redo in the trimmer.** A beat grid that went wrong can be put right: Ctrl+Z

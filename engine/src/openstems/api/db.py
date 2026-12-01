@@ -125,6 +125,7 @@ class Index:
                 "offset": int(s.get("offset") or 0),
                 "peak": s.get("peak"),
                 "hidden": s.get("hidden"),
+                "label": s.get("label") or None,
             }
             for s in manifest.get("stems", [])
         ]
@@ -247,6 +248,7 @@ def _stem_set_row(row: sqlite3.Row) -> dict[str, Any]:
         stem["start"] = int(stem.get("offset") or 0) / SAMPLE_RATE
         stem.setdefault("empty", False)
         stem.setdefault("hidden", None)
+        stem.setdefault("label", None)
     return {
         "directory": directory,
         "track_name": row["track_name"],

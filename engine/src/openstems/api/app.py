@@ -425,6 +425,17 @@ def create_app(token: str, service: Service | None = None) -> FastAPI:
         return service.set_hidden(body.directory, body.stems)
 
     @app.post(
+        "/v1/stemsets/labels",
+        response_model=s.StemSetInfo,
+        dependencies=secured,
+        responses=errors,
+    )
+    def set_stem_set_labels(body: s.SetLabels, service: Svc) -> dict[str, Any]:
+        """Give stems of a song names of the user's own ("Open Hat" for "other drums"),
+        or their recipe's names back. Their files, and MIDI files, are renamed by them."""
+        return service.set_labels(body.directory, body.stems)
+
+    @app.post(
         "/v1/stemsets/name",
         response_model=s.StemSetInfo,
         dependencies=secured,

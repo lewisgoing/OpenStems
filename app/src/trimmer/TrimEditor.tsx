@@ -55,7 +55,7 @@ import { formatBpm, parseBpm } from '@/lib/tempokey'
 import { type Theme, useTheme } from '@/lib/theme'
 import { freeKey, homeKey, isMac, modClick, modKey, modName, redoShortcut, shortcut } from '@/platform'
 import { type ClipFiles, SETTLE_MS, forgetWritten, useClipFiles } from '@/state/clip'
-import { capitalize } from '@/state/mix'
+import { capitalize, stemWord } from '@/state/mix'
 import { type Tokens, mixColors, useFrame, useTokens } from './canvas'
 import { EMPTY, type History, type Moment, type What, figuresChange, nextWhat, record, redo as redoStep, sameRange, undo as undoStep } from './history'
 import { type TrimMemory, remember } from './memory'
@@ -1021,6 +1021,11 @@ function TopBar({ song, pick, preview, onPick, onBack, undoes, redoes, onUndo, o
       </button>
     )
   }
+  // A stem's chip says what it goes by: the name the user gave it, else the recipe's.
+  const wordOf = (name: string) => {
+    const stem = song.stems.find((s) => s.name === name)
+    return stem ? stemWord(stem) : name
+  }
   const separated = song.stems.length > 0
   const reading = Boolean(song.ownFile) && !preview.data && !preview.isError
   const readError = preview.isError ? (preview.error instanceof Error ? preview.error.message : 'The song could not be read') : null
@@ -1078,14 +1083,14 @@ function TopBar({ song, pick, preview, onPick, onBack, undoes, redoes, onUndo, o
                   {chip({ kind: 'group', group: section.group, parts: section.stems }, capitalize(section.group), stemColor(section.group, theme), { strong: true })}
                   {section.stems.map((name) => (
                     <span key={name} className="contents">
-                      {chip({ kind: 'stem', name }, name, stemColor(name, theme))}
+                      {chip({ kind: 'stem', name }, wordOf(name), stemColor(name, theme))}
                     </span>
                   ))}
                 </div>
               ) : (
                 section.stems.map((name) => (
                   <span key={name} className="contents">
-                    {chip({ kind: 'stem', name }, name, stemColor(name, theme))}
+                    {chip({ kind: 'stem', name }, wordOf(name), stemColor(name, theme))}
                   </span>
                 ))
               ),

@@ -9,6 +9,7 @@ import { Button, Select, Tooltip } from '@/components/ui'
 import { dragAllHint, leftOutWord, splitEmpty, stemCount } from '@/lib/empty'
 import { cn, stemColor } from '@/lib/format'
 import { useTheme } from '@/lib/theme'
+import { stemWord } from '@/state/mix'
 
 interface HistoryViewProps {
   recipes: Recipe[]
@@ -91,7 +92,7 @@ export function HistoryView({ recipes, selected, onSelect, onRerun, onRename }: 
                   {stems.shown.slice(0, 8).map((stem) => (
                     <span key={stem.name} className="chip">
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: stemColor(stem.name, theme) }} />
-                      {stem.name}
+                      {stemWord(stem)}
                     </span>
                   ))}
                   {stems.shown.length > 8 && <span className="chip">+{stems.shown.length - 8}</span>}

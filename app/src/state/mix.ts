@@ -43,6 +43,43 @@ function wholeGroups(names: string[], every: string[], groups: Record<string, st
   return out
 }
 
+/** A stem as the mix and name helpers see it. */
+interface Named {
+  name: string
+  label?: string | null
+  group?: string | null
+}
+
+/**
+ * What a stem goes by: the name the user gave it ("Open Hat"), else the recipe's. Its file
+ * is called by it, and mixes are named by it. `stem_word` in the engine is the same rule.
+ * Everything that picks a stem out (solo, mute, colour, groups) keeps using `name`.
+ */
+export function stemWord(stem: Named): string {
+  return stem.label || stem.name
+}
+
+/** A stem's name on screen: the user's, else its short name under its group's heading. */
+export function shownName(stem: Named): string {
+  return stem.label || partName(stem.name, stem.group)
+}
+
+/**
+ * The mix of the stems named `chosen` (the recipe's names) in a few words, by what the
+ * stems go by: "Open Hat + kick" once "other drums" is called Open Hat. The engine names
+ * the file the same way.
+ */
+export function mixName(chosen: string[], stems: Named[]): string {
+  const words = new Map(stems.map((stem) => [stem.name, stemWord(stem)]))
+  const groups: Record<string, string> = {}
+  for (const stem of stems) if (stem.group) groups[stemWord(stem)] = stem.group
+  return mixLabel(
+    chosen.map((name) => words.get(name) ?? name),
+    stems.map(stemWord),
+    groups,
+  )
+}
+
 /** The group of each stem that is a part of a larger one (kick in drums). */
 export function groupsOf(stems: { name: string; group?: string | null }[]): Record<string, string> {
   const groups: Record<string, string> = {}

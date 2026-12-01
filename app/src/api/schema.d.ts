@@ -646,6 +646,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stemsets/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Stem Set Labels
+         * @description Give stems of a song names of the user's own ("Open Hat" for "other drums"),
+         *     or their recipe's names back. Their files, and MIDI files, are renamed by them.
+         */
+        post: operations["set_stem_set_labels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stemsets/name": {
         parameters: {
             query?: never;
@@ -1468,6 +1489,21 @@ export interface components {
             range: components["schemas"]["JobRangeRequest"] | null;
         };
         /**
+         * SetLabels
+         * @description Names the user gives stems of one stem set.
+         */
+        SetLabels: {
+            /** Directory */
+            directory: string;
+            /**
+             * Stems
+             * @description Stem name (the recipe's) to the name the user gives it; null or an empty name gives it the recipe's name back. Stems not named stay as they are.
+             */
+            stems: {
+                [key: string]: string | null;
+            };
+        };
+        /**
          * SetName
          * @description The name the user gives a song. null gives it its file's name back.
          */
@@ -1660,6 +1696,11 @@ export interface components {
              * @description The user's own choice for the app's lists: true leaves the stem out of them whatever the setting, false keeps it in though it is empty, null leaves it to `empty` and the setting. The file is there either way.
              */
             hidden?: boolean | null;
+            /**
+             * Label
+             * @description The name the user gave the stem, which people read and its file is called by; null when it goes by `name`. `name` stays the recipe's, and the stem is asked for by it everywhere.
+             */
+            label?: string | null;
             /** Midi */
             midi?: string | null;
             /** Name */
@@ -4056,6 +4097,66 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetHidden"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StemSetInfo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_stem_set_labels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLabels"];
             };
         };
         responses: {
