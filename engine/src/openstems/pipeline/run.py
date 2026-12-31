@@ -177,7 +177,7 @@ class Pipeline:
             spec = self.catalog.get(model_id)
             self.store.require(spec)
             settings[model_id] = resolve_settings(options.quality, spec)
-            hashes[model_id] = spec.checkpoint.sha256
+            hashes[model_id] = spec.weights_sha256
         return recipe, settings, hashes
 
     def key_for(
@@ -388,7 +388,7 @@ class Pipeline:
                 "models": [
                     {
                         "id": m,
-                        "sha256": self.catalog.get(m).checkpoint.sha256,
+                        "sha256": self.catalog.get(m).weights_sha256,
                         "settings": settings[m].as_dict(),
                         **({"device": "cpu"} if m in on_cpu else {}),
                     }

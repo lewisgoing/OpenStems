@@ -126,6 +126,8 @@ App (run from `app/`):
 - `--tray` on the app's command line starts it in the tray with no window (the end-to-end
   suite passes it through Playwright's `args`)
 - `REAL_SONG=<file> REAL_MODELS=<folder> pnpm e2e -g "real engine"`: the app on the real GPU
+- `REAL_FISSION=1 REAL_SONG=<short file> REAL_MODELS=<folder> pnpm e2e -g "Stem Fission"`:
+  the Stem Fission (small) recipe picked in the app and run on the real GPU
 - `REAL_LINK=<address> REAL_MODELS=<folder> pnpm e2e -g "pasted link is fetched from the web"`:
   a real link fetched from the web, separated on the GPU and mixed
 - `pnpm gen:api`: regenerate `src/api/schema.d.ts` from `engine/openapi.json`
@@ -266,6 +268,26 @@ CPU's rule), and `OPENSTEMS_FAKE_OOM=<model id>[:run|load|once|always],...` (or 
 models run out of memory on a pretend GPU. Every Mac and full-precision figure is an
 estimate until measured: say so wherever they are described. On the development machine
 everything fits and the recommended set is the seed set.
+
+Stem Fission (Meta, MIT; `docs/adr/0030-stem-fission.md`): a fifth architecture,
+`stem_fission`, experimental. `engines/stem_fission.py` takes the encoder and separator
+classes from the git-pinned `stem-fission` package and runs them through the shared runner
+(`pad_short=False`: the package pads short chunks itself). A model's weights are several
+files: the encoder is the `checkpoint`, each separator a `part` (`ModelSpec.weights`,
+`weights_bytes`, `weights_sha256`; use those, not `checkpoint`, for sizes and cache keys).
+There is no config file: `variation` names the model in the package. The catalog entries are
+hand-written in `STEM_FISSION` in `scripts/gen_catalog.py`, checked against Hugging Face on
+each run; their `memory_gb` is from the package's README (`MEMORY_GB_ESTIMATED`), not
+measured. Stems are named by the package, never by a separator's output order. Presets:
+Fast, Balanced and Best are its medium, high and highest (`RunSettings.refine_passes`, in a
+cache key only when not 1). Off CUDA the separator's attention runs in slices
+(`SlicedAttention`, a stand-in for `F` in the package's separator module): without it the
+large model holds 38 GB on a Mac. The package and `torchaudio` are in the `cuda`, `cu126`
+and `mps` groups, not `rocm` (PyTorch 2.9 is too old): there a load raises "not part of this
+engine build". `torchcodec` is overridden away. Seen on the owner's M1 Max on 2026-12-30
+(identical to the package's own pipeline; the large model takes about 13 s per chunk and
+separator); never run on Windows or CUDA. `tests/test_stem_fission.py` compares the adapter
+with the package on small random models, with no weights.
 
 Folders on a Mac: settings, user recipes, models and `engine-env` in
 `~/Library/Application Support/OpenStems`, the cache in `~/Library/Caches/OpenStems`, logs in

@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 from openstems.domain.errors import DomainError
 
-ARCHITECTURES = ("bs_roformer", "mel_band_roformer", "mdx23c", "fake")
+ARCHITECTURES = ("bs_roformer", "mel_band_roformer", "mdx23c", "stem_fission", "fake")
+# "part": a further weight file of a model whose weights come in several files (Stem Fission:
+# the encoder is the checkpoint, each separator a part).
+FILE_KINDS = ("checkpoint", "config", "part")
 
 
 @dataclass(frozen=True)
 class ModelFile:
     """One downloadable file of a model."""
 
-    kind: str  # "checkpoint" or "config"
+    kind: str  # one of FILE_KINDS
     name: str
     url: str
     sha256: str
     size: int
 
     def __post_init__(self) -> None:
-        if self.kind not in ("checkpoint", "config"):
+        if self.kind not in FILE_KINDS:
             raise DomainError(f"unknown model file kind: {self.kind!r}")
         digest = self.sha256.lower()
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
@@ -79,6 +83,24 @@ class ModelSpec:
     @property
     def config(self) -> ModelFile | None:
         return next((f for f in self.files if f.kind == "config"), None)
+
+    @property
+    def weights(self) -> tuple[ModelFile, ...]:
+        """Every file that holds weights: the checkpoint, then its parts."""
+        return (self.checkpoint, *(f for f in self.files if f.kind == "part"))
+
+    @property
+    def weights_bytes(self) -> int:
+        return sum(f.size for f in self.weights)
+
+    @property
+    def weights_sha256(self) -> str:
+        """One hash for the weights a run used: the checkpoint's own, or for a model in
+        several files the hash of all their hashes in order."""
+        hashes = [f.sha256.lower() for f in self.weights]
+        if len(hashes) == 1:
+            return hashes[0]
+        return hashlib.sha256("\n".join(hashes).encode("ascii")).hexdigest()
 
     @property
     def total_bytes(self) -> int:

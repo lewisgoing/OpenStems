@@ -77,3 +77,41 @@ test('real engine: a pasted link is fetched from the web, separated on the GPU a
     await app.close()
   }
 })
+
+// Stem Fission's small model, picked in the recipe menu: REAL_FISSION=1 (and REAL_SONG,
+// REAL_MODELS with stem-fission-v1-small in it). Keep the song short: on a Mac the model
+// runs at about the speed the song plays.
+test('real engine: Stem Fission (small) through the app on the GPU', async () => {
+  test.skip(!song || !models || !process.env.REAL_FISSION, 'set REAL_SONG, REAL_MODELS and REAL_FISSION=1 to run Stem Fission')
+  test.setTimeout(900_000)
+  const { app, page } = await launch({
+    OPENSTEMS_ENGINE: '',
+    OPENSTEMS_FAKE_DELAY: '',
+    OPENSTEMS_MODELS_DIR: models ?? '',
+  })
+  try {
+    await page.getByRole('radio', { name: 'Fast' }).click()
+    await page.getByRole('combobox', { name: 'Recipe' }).click()
+    await page.getByRole('option', { name: /Stem Fission \(small\)/ }).click()
+    await page.getByTestId('file-input').setInputFiles([song ?? ''])
+    const row = page.getByTestId('job-row').first()
+    await expect(row).toHaveAttribute('data-state', 'running', { timeout: 120_000 })
+    await expect(row).toHaveAttribute('data-state', 'done', { timeout: 600_000 })
+    await row.click()
+
+    const panel = page.getByRole('complementary', { name: 'Stems' })
+    await expect(panel.getByTestId('stem-row')).toHaveCount(4)
+    for (const stem of ['vocals', 'drums', 'bass', 'other']) {
+      await expect(panel.getByRole('button', { name: `Solo ${stem}` })).toBeVisible()
+    }
+    await panel.getByRole('button', { name: 'Play' }).click()
+    await expect(panel.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 60_000 })
+    await page.waitForTimeout(1500)
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: join(process.env.SHOTS_DIR, 'real-stem-fission.png') })
+
+    await panel.getByTestId('drag-all').dispatchEvent('dragstart')
+    await expect.poll(() => lastDrag(app)).toHaveLength(4)
+  } finally {
+    await app.close()
+  }
+})

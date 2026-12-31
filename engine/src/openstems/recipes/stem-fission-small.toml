@@ -1,0 +1,28 @@
+id = "stem-fission-small"
+name = "Stem Fission (small)"
+version = 1
+use_case = "Full song"
+description = "Four stems from Meta's Stem Fission, its small and much faster model."
+experimental = true
+residual_into = "other"
+
+[[passes]]
+id = "fission"
+model = "stem-fission-v1-small"
+input = "mix"
+
+[[outputs]]
+stem = "vocals"
+from = "fission.vocals"
+
+[[outputs]]
+stem = "drums"
+from = "fission.drums"
+
+[[outputs]]
+stem = "bass"
+from = "fission.bass"
+
+[[outputs]]
+stem = "other"
+from = "fission.other"

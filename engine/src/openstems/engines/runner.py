@@ -69,6 +69,8 @@ def demix(
     batch_size: int = 1,
     device: torch.device | str = "cpu",
     autocast: bool = False,
+    autocast_dtype: torch.dtype | None = None,
+    pad_short: bool = True,
     keep: Sequence[int] | None = None,
     progress: ProgressFn | None = None,
     cancel: CancelToken | None = None,
@@ -78,6 +80,10 @@ def demix(
     Returns a CPU float32 tensor ``(len(keep) or num_stems, channels, samples)``.
     The accumulators live on the CPU so VRAM use does not grow with track length or
     stem count; ``keep`` selects which stem indices are accumulated at all.
+
+    ``autocast_dtype`` is the half precision autocast uses (PyTorch's own choice when None).
+    With ``pad_short`` off, a chunk shorter than ``chunk_size`` (the last ones of a song)
+    reaches ``model_fn`` as it is, in a call of its own, for a model that pads it itself.
     """
     device = torch.device(device)
     C = int(chunk_size)
@@ -101,7 +107,9 @@ def demix(
 
     starts = list(range(0, total, step))
     amp = (
-        torch.autocast(device_type="cuda") if autocast and device.type == "cuda" else nullcontext()
+        torch.autocast(device_type="cuda", dtype=autocast_dtype)
+        if autocast and device.type == "cuda"
+        else nullcontext()
     )
     batch = max(1, int(batch_size))
     done = 0
@@ -109,7 +117,7 @@ def demix(
     def make_part(i: int) -> tuple[torch.Tensor, int]:
         part = mix[:, i : i + C]
         length = part.shape[-1]
-        if length < C:
+        if length < C and pad_short:
             mode = "reflect" if length > C // 2 + 1 else "constant"
             part = F.pad(part, (0, C - length), mode=mode)
         return part, length
@@ -129,6 +137,11 @@ def demix(
             cancel.raise_if_cancelled()
         group = starts[pos : pos + batch]
         parts_lengths = [make_part(i) for i in group]
+        if not pad_short:
+            # Chunks of different lengths cannot share a batch: keep the leading ones alike.
+            alike = [length == parts_lengths[0][1] for _, length in parts_lengths]
+            same = alike.index(False) if False in alike else len(alike)
+            group, parts_lengths = group[:same], parts_lengths[:same]
         try:
             out = run([p for p, _ in parts_lengths])
         except Exception as exc:

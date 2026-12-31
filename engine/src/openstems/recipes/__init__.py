@@ -22,6 +22,9 @@ ORDER = (
     "drumless",
     "cleanup-dereverb",
     "cleanup-denoise",
+    "stem-fission",
+    "stem-fission-small",
+    "stem-fission-dereverb",
     "mega-53",
 )
 

@@ -312,8 +312,10 @@ a quality of Fast, Balanced or Best.
 | `drumless` | drumless |
 | `cleanup-dereverb`, `cleanup-denoise` | one cleaned file |
 | `mega-53` (experimental) | the stems you name with `--stems` |
+| `stem-fission`, `stem-fission-small` (experimental) | vocals, drums, bass, other, from Meta's Stem Fission (the large model is slow; not on AMD cards) |
+| `stem-fission-dereverb` (experimental) | dry, reverb, for an isolated vocal |
 
-The seven recommended models these need are a 3.4 GB download; the catalog has 17. Speed and
+The seven recommended models these need are a 3.4 GB download; the catalog has 20. Speed and
 VRAM per model are in [`docs/benchmarks.md`](docs/benchmarks.md). Your own recipes are TOML
 files in `%APPDATA%\OpenStems\recipes`; see the built-in ones in
 `engine/src/openstems/recipes/`.
@@ -530,7 +532,7 @@ working GPU.
 | Command | What it does |
 | --- | --- |
 | `separate <files or folders>` | `--recipe` or `--model` (a single model), `--quality fast \| balanced \| best`, `--out`, `--sum-to-mix`, `--format`, `--match-source-rate`, `--stems`, `--midi vocals,bass`, `--trim-silence`, `--normalize`, `--force` |
-| `models list \| pull \| verify` | The catalog, downloads with resume and sha256 verification, and a full re-hash of what is installed. `pull --set seed` downloads the seven recommended models (3.4 GB); `--set recommended` downloads that set cut to what this machine's memory can run; `--set all` fetches all 17 |
+| `models list \| pull \| verify` | The catalog, downloads with resume and sha256 verification, and a full re-hash of what is installed. `pull --set seed` downloads the seven recommended models (3.4 GB); `--set recommended` downloads that set cut to what this machine's memory can run; `--set all` fetches all 20 |
 | `models check` | Tests that every catalog URL is still live |
 | `models import CHECKPOINT --config CONFIG --arch ARCH` | Adds a checkpoint of your own |
 | `recipes list`, `config show`, `config set <key> <value>` | Recipes and settings |

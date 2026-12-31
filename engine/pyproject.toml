@@ -1,6 +1,6 @@
 [project]
 name = "openstems"
-version = "0.4.6"
+version = "0.4.7"
 description = "Local GPU stem separation: engine, CLI and local API"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -37,13 +37,17 @@ dev = [
 ]
 # One PyTorch build per kind of GPU. `uv sync` installs `cuda`; the packaged app installs the
 # group that matches the machine (docs/adr/0007-amd-rocm.md, docs/adr/0012-older-nvidia.md).
-cuda = ["torch==2.14.1"]
+# stem-fission (and the torchaudio it needs) rides with every build on PyTorch 2.14: it asks
+# for PyTorch 2.11 or later, which the AMD build's 2.9 is not (docs/adr/0030-stem-fission.md).
+# torchaudio 2.11.1 is the newest there is; its one wheel per system, from PyPI, serves every
+# PyTorch from 2.11 on, whichever index that came from.
+cuda = ["torch==2.14.1", "torchaudio==2.11.1", "stem-fission"]
 # The same PyTorch for CUDA 12.6: the build that still carries GTX 900-series, GTX 10-series
 # and Titan V cards. It cannot run a 50-series card.
-cu126 = ["torch==2.14.1"]
+cu126 = ["torch==2.14.1", "torchaudio==2.11.1", "stem-fission"]
 # Apple Silicon: the same PyTorch from PyPI, whose macOS wheel carries the MPS backend
 # (docs/adr/0014-macos.md).
-mps = ["torch==2.14.1"]
+mps = ["torch==2.14.1", "torchaudio==2.11.1", "stem-fission"]
 rocm = [
     "torch==2.9.1+rocm7.2.1",
     "rocm[libraries]==7.2.1",
@@ -54,6 +58,9 @@ rocm = [
 [tool.uv]
 default-groups = ["dev", "cuda"]
 conflicts = [[{ group = "cuda" }, { group = "cu126" }, { group = "rocm" }, { group = "mps" }]]
+# stem-fission lists torchcodec, which only its own file reading uses. OpenStems decodes
+# audio itself and takes just the model classes, so torchcodec is never installed.
+override-dependencies = ["torchcodec ; sys_platform == 'never'"]
 
 [build-system]
 requires = ["hatchling"]
@@ -77,6 +84,7 @@ rocm-sdk-libraries-custom = { url = "https://repo.radeon.com/rocm/windows/rocm-r
 bs-roformer-infer = { git = "https://github.com/openmirlab/bs-roformer-infer", rev = "e3ad851fb24333ae36ae4bfd5ec327dbbf764bea" }
 melband-roformer-infer = { git = "https://github.com/openmirlab/melband-roformer-infer", rev = "02099e62325506a1a52d81a923f5f678bdc9285d" }
 mdxnet-infer = { git = "https://github.com/openmirlab/mdxnet-infer", rev = "cb4779eedeca4f55ba498df8e234e2b5f4b90aaf" }
+stem-fission = { git = "https://github.com/facebookresearch/stem-fission", rev = "68b464ecb92f6d6b60747e52a46279b77e401db5" }
 
 [[tool.uv.index]]
 name = "pytorch-cu130"

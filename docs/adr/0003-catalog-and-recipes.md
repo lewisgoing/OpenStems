@@ -8,7 +8,7 @@ Date: 2026-11-20. Status: accepted.
   registries inside the three loader packages: URL, sha256 and size per file, license, and the
   stems, chunk size and overlap read from each model's config YAML (fetched and hash-checked).
   Rerun it to add a model.
-- **17 models**, 7.6 GB in total. All were downloaded on 2026-11-20, hash-verified, and
+- **17 models**, 7.6 GB in total (three more, Stem Fission's, came with ADR 0030). All were downloaded on 2026-11-20, hash-verified, and
   null-tested against their loader library (`docs/benchmarks.md`).
 - **Seed set** (`openstems models pull --set seed`, 3.4 GB): the seven models the standard
   recipes need. SW, Leap Xe vocals and instrumental, becruily karaoke, anvuew de-reverb,

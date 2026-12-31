@@ -42,6 +42,12 @@ PLAN_RECIPES = {
     "cleanup-dereverb": ["dry"],
     "cleanup-denoise": ["clean"],
 }
+# Stem Fission is not in the plan: experimental recipes (docs/adr/0030-stem-fission.md).
+FISSION_RECIPES = {
+    "stem-fission": ["vocals", "drums", "bass", "other"],
+    "stem-fission-small": ["vocals", "drums", "bass", "other"],
+    "stem-fission-dereverb": ["dry", "reverb"],
+}
 
 
 @pytest.fixture
@@ -54,6 +60,12 @@ def test_every_plan_recipe_exists_with_its_stems() -> None:
     recipes = load_recipes(load_catalog())
     for recipe_id, stems in PLAN_RECIPES.items():
         assert [o.name for o in recipes[recipe_id].outputs] == stems, recipe_id
+    for recipe_id, stems in FISSION_RECIPES.items():
+        assert [o.name for o in recipes[recipe_id].outputs] == stems, recipe_id
+        assert recipes[recipe_id].experimental
+    order = list(recipes)
+    start = order.index("cleanup-denoise") + 1  # after the plan's, before mega-53
+    assert order[start : start + 4] == [*FISSION_RECIPES, "mega-53"]
     assert len(recipes["mega-53"].outputs) == 53
     assert recipes["mega-53"].experimental and recipes["mega-53"].selectable_outputs
     assert next(iter(recipes)) == "full-song"
@@ -70,13 +82,17 @@ def test_seed_set_covers_every_standard_recipe() -> None:
 def test_catalog_entries_are_complete() -> None:
     for spec in load_catalog():
         assert spec.license, spec.id
-        assert spec.checkpoint.url.startswith("https://") and spec.config is not None, spec.id
-        assert spec.architecture in ("bs_roformer", "mel_band_roformer", "mdx23c")
+        assert all(f.url.startswith("https://") for f in spec.files), spec.id
+        # Stem Fission's configuration is in its package; every other model has a config file.
+        assert (spec.config is None) == (spec.architecture == "stem_fission"), spec.id
+        assert spec.architecture in ("bs_roformer", "mel_band_roformer", "mdx23c", "stem_fission")
         assert spec.chunk_size > 0 and spec.num_overlap >= 2
         assert all(f.size > 0 and len(f.sha256) == 64 for f in spec.files)
 
 
-@pytest.mark.parametrize("recipe_id", [*PLAN_RECIPES, "full-song-best-vocals-alt"])
+@pytest.mark.parametrize(
+    "recipe_id", [*PLAN_RECIPES, *FISSION_RECIPES, "full-song-best-vocals-alt"]
+)
 def test_recipe_runs_and_stays_aligned(
     recipe_id: str, real_catalog_pipeline: Pipeline, song: Path, tmp_path: Path
 ) -> None:

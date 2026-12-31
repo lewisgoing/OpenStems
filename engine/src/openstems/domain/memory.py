@@ -53,7 +53,7 @@ def half_precision_bytes(spec: ModelSpec) -> int:
     if spec.memory_gb is not None:
         return int(spec.memory_gb * GB)
     allowance = ACTIVATIONS_GB.get(spec.architecture, max(ACTIVATIONS_GB.values()))
-    return spec.checkpoint.size + int(allowance * GB)
+    return spec.weights_bytes + int(allowance * GB)
 
 
 def run_memory_bytes(spec: ModelSpec, full_precision: bool) -> int:
@@ -61,7 +61,7 @@ def run_memory_bytes(spec: ModelSpec, full_precision: bool) -> int:
     half = half_precision_bytes(spec)
     if not full_precision:
         return half
-    weights = min(spec.checkpoint.size, half)
+    weights = min(spec.weights_bytes, half)
     return weights + int((half - weights) * FULL_PRECISION_FACTOR)
 
 
