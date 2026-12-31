@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.7 (2026-12-31)
+
+- **Stem Fission.** Meta's new separation models are in the catalog: Stem Fission v1 Large
+  and v1 Small (vocals, drums, bass, other) and its de-reverb model for isolated vocals.
+  Three experimental recipes use them: "Stem Fission", "Stem Fission (small)" and "Cleanup:
+  de-reverb (Stem Fission)". They are not part of the first download (1.7 to 3.9 GB each).
+  Fast, Balanced and Best are the models' own medium, high and highest settings. The large
+  model is slow and wants memory: on an M1 Max it takes ten minutes or more per minute of
+  song at Fast, where the small one runs near real time. Seen working on that Mac
+  only, where its stems match Meta's own code sample for sample; not run on Windows or on
+  an NVIDIA card yet, and not part of the AMD build, whose PyTorch is too old for it.
+
 ## 0.4.6 (2026-11-25)
 
 - **Undo and redo in the trimmer.** A beat grid that went wrong can be put right: Ctrl+Z

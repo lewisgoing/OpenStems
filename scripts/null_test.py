@@ -3,6 +3,8 @@
 At the same chunk size and overlap, the runner's output must differ from the library's
 by less than -40 dB (relative to the library output's RMS).
 
+Stem Fission is compared with its package's own StemSeparator, at one refinement pass.
+
 Usage (from engine/):
     uv run python ../scripts/null_test.py SONG [--models id,id] [--seconds 60]
 """
@@ -67,6 +69,25 @@ def mdx_library_demix(spec, raw, module, mix: np.ndarray, device) -> dict[str, n
     return {ours: out[theirs].T for ours, theirs in zip(spec.stems, out, strict=True)}
 
 
+def fission_library(spec, loaded, mix: np.ndarray) -> dict[str, np.ndarray]:
+    """stem-fission's own StemSeparator over the modules the adapter loaded. It takes one
+    chunk's attention in a single call: the large models need tens of GB off CUDA."""
+    from stem_fission import StemSeparator
+    from stem_fission.models import MODELS
+
+    reference = StemSeparator(
+        loaded.encoder,
+        dict(loaded.separators),
+        spec.stems,
+        residual=loaded.residual,
+        extend_edges=MODELS[spec.variation].extend_edges,
+        passes=1,
+        overlap=spec.num_overlap,
+    )
+    out = reference.separate(torch.from_numpy(mix), 44100)
+    return {stem: audio.numpy() for stem, audio in out.items()}
+
+
 def null_db(ours: np.ndarray, theirs: np.ndarray) -> float:
     diff = float(np.sqrt(np.mean((ours.astype(np.float64) - theirs) ** 2)))
     ref = float(np.sqrt(np.mean(theirs.astype(np.float64) ** 2)))
@@ -87,7 +108,10 @@ def run(song: str, model_ids: list[str], seconds: float) -> bool:
         chunk, overlap = spec.chunk_size, spec.num_overlap
         settings = RunSettings(int(chunk), int(overlap), batch_size=1, tta=False, precision="fp16")
         ours = loaded.separate(mix, settings)
-        theirs = library_demix(spec, config_path, loaded.module, mix, loaded.device)
+        if spec.architecture == "stem_fission":
+            theirs = fission_library(spec, loaded, mix)
+        else:
+            theirs = library_demix(spec, config_path, loaded.module, mix, loaded.device)
         results = {stem: null_db(ours[stem], theirs[stem]) for stem in spec.stems}
         worst = max(results, key=lambda k: results[k])
         passed = results[worst] < THRESHOLD_DB

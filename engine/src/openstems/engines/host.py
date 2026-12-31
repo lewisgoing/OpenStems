@@ -36,6 +36,10 @@ def engine_for(spec: ModelSpec) -> Engine:
         from openstems.engines.mdx23c import MDX23CEngine
 
         return MDX23CEngine()
+    if spec.architecture == "stem_fission":
+        from openstems.engines.stem_fission import StemFissionEngine
+
+        return StemFissionEngine()
     raise DomainError(f"no engine for architecture {spec.architecture!r}")
 
 
@@ -84,7 +88,7 @@ class ModelHost:
         if self.small:
             self.clear()
         # Make room before loading: weights on the GPU are about the checkpoint's size.
-        incoming = spec.checkpoint.size
+        incoming = spec.weights_bytes
         while self._loaded and self._used() + incoming > budget:
             self._evict_oldest()
         engine = engine_for(spec)

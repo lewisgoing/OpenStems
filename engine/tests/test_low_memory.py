@@ -145,8 +145,12 @@ def test_fits_on_real_machines() -> None:
     mega = catalog.get("bs-roformer-mega-53")
     # The development machine: everything fits, as before.
     assert {CARD_16.fit(m) for m in catalog} == {FITS}
-    assert {MAC_16.fit(m) for m in catalog if m is not mega} == {FITS}
+    fission = [catalog.get(f"stem-fission-{m}") for m in ("v1-large", "dereverb-v1-large")]
+    assert {MAC_16.fit(m) for m in catalog if m is not mega and m not in fission} == {FITS}
     assert MAC_16.fit(mega) == NO
+    # Stem Fission's large models need more than a 16 GB Mac's budget; its small one fits.
+    assert {MAC_16.fit(m) for m in fission} == {NO}
+    assert MAC_16.fit(catalog.get("stem-fission-v1-small")) == FITS
     # An 8 GB Mac runs the six-stem model with little to spare, and not the largest ones.
     assert MAC_8.fit(sw) == TIGHT and MAC_8.fit(leap) == NO
     # A 4 GB card at half precision.
@@ -196,7 +200,8 @@ def test_every_catalog_model_carries_its_measured_memory() -> None:
         spec.loader.exec_module(module)
     finally:
         sys.modules.pop("gen_catalog", None)
-    assert {m.id: m.memory_gb for m in catalog} == module.MEMORY_GB
+    figures = {**module.MEMORY_GB, **module.MEMORY_GB_ESTIMATED}
+    assert {m.id: m.memory_gb for m in catalog} == figures
 
 
 def test_memory_round_trips_through_the_catalog_file() -> None:

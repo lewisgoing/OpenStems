@@ -1,0 +1,20 @@
+id = "stem-fission-dereverb"
+name = "Cleanup: de-reverb (Stem Fission)"
+version = 1
+use_case = "Cleanup"
+description = "Meta's Stem Fission de-reverb model, made for isolated vocals: the dry voice and the reverb taken off it."
+experimental = true
+residual_into = "reverb"
+
+[[passes]]
+id = "fx"
+model = "stem-fission-dereverb-v1-large"
+input = "mix"
+
+[[outputs]]
+stem = "dry"
+from = "fx.dry"
+
+[[outputs]]
+stem = "reverb"
+from = "fx.reverb"

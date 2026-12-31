@@ -20,6 +20,9 @@ class QualityPreset:
     tta: bool
     precision: str = "fp16"  # "fp16" (autocast) or "fp32"
     chunk_size: int | None = None
+    # Times a model that refines its own estimate goes over each chunk (Stem Fission's
+    # large model). Every other model makes one pass.
+    refine_passes: int = 1
 
 
 @dataclass(frozen=True)
@@ -31,6 +34,7 @@ class RunSettings:
     batch_size: int
     tta: bool
     precision: str
+    refine_passes: int = 1
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -39,6 +43,10 @@ class RunSettings:
         """Settings that change the audio. Batch size does not, so it stays out of the key."""
         d = asdict(self)
         d.pop("batch_size")
+        # One pass is every model's plain run: left out, so the keys from before the
+        # setting existed still match.
+        if d["refine_passes"] == 1:
+            d.pop("refine_passes")
         return d
 
 
@@ -61,6 +69,15 @@ _PRESETS: dict[str, dict[str, QualityPreset]] = {
         "fast": QualityPreset("fast", num_overlap=2, batch_size=4, tta=False),
         "balanced": QualityPreset("balanced", num_overlap=4, batch_size=4, tta=False),
         "best": QualityPreset("best", num_overlap=8, batch_size=4, tta=True),
+    },
+    # Stem Fission's own quality settings: "medium", "high" and "highest" (its README). It
+    # has no test-time augmentation, and its small model makes one pass whatever is asked.
+    "stem_fission": {
+        "fast": QualityPreset("fast", num_overlap=2, batch_size=1, tta=False),
+        "balanced": QualityPreset(
+            "balanced", num_overlap=2, batch_size=1, tta=False, refine_passes=3
+        ),
+        "best": QualityPreset("best", num_overlap=4, batch_size=1, tta=False, refine_passes=3),
     },
     "fake": {
         "fast": QualityPreset("fast", num_overlap=2, batch_size=4, tta=False, precision="fp32"),
@@ -91,4 +108,5 @@ def resolve_settings(preset_name: str, model: ModelSpec) -> RunSettings:
         batch_size=preset.batch_size,
         tta=preset.tta,
         precision=preset.precision,
+        refine_passes=preset.refine_passes,
     )
